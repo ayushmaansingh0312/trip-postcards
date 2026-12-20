@@ -29,7 +29,7 @@ Each entry: decision, options considered, why.
 
 ## 5. Demo images are self-generated SVG art
 - Options: Unsplash hotlinks, bundled stock photos, generated art.
-- Chosen: generated gradient art with a place label.
+- Chosen: generated gradient art (no text: the postcard already shows the place name).
 - Why: no licensing risk, no network dependency, tiny. Trade-off: less "real" feel in screenshots.
 
 ## 6. Map markers use Leaflet circle markers

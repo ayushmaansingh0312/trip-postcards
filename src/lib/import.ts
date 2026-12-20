@@ -30,7 +30,10 @@ export async function importFiles(files: File[], onProgress?: (done: number) => 
   let done = 0;
   for (const file of files) {
     try {
-      const meta = await exifr.parse(file, { gps: true, pick: ["DateTimeOriginal", "CreateDate", "latitude", "longitude"] }).catch(() => undefined);
+      // No `pick`: latitude/longitude are derived from raw GPS tags that `pick` would filter out.
+      const meta = await exifr
+        .parse(file, { tiff: true, exif: true, gps: true, xmp: false, icc: false, iptc: false, jfif: false })
+        .catch(() => undefined);
       const date: Date | undefined = meta?.DateTimeOriginal ?? meta?.CreateDate;
       const takenAt = date instanceof Date && !isNaN(+date) ? +date : undefined;
       const lat = typeof meta?.latitude === "number" ? meta.latitude : undefined;

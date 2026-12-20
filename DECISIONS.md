@@ -35,5 +35,11 @@ Each entry: decision, options considered, why.
 ## 6. Map markers use Leaflet circle markers
 - Why: default marker icons break under bundlers (asset paths); circles avoid the problem.
 
+## 8. EXIF parsing reads full GPS block (bug found in browser testing)
+- exifr's `pick` option filtered out the raw GPS tags it needs to compute latitude/longitude,
+  so every uploaded photo looked location-less. Found with a scripted browser test using
+  generated JPEGs with known GPS; fixed by parsing TIFF/EXIF/GPS blocks without `pick`.
+- Lesson for the PRD: the import step is the riskiest part of the funnel; test it with real files.
+
 ## 7. Google Photos Picker GPS question (open, phase 3)
 - To verify: do Picker media items or their downloads keep GPS? Record result here.

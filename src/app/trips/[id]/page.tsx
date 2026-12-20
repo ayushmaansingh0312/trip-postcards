@@ -1,9 +1,10 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { toBlob } from "html-to-image";
 import { Suspense, useState } from "react";
-import { PostcardFace } from "@/components/Postcard";
+import { PostcardFace, dateRange, fmtDate } from "@/components/Postcard";
 import { useStore } from "@/lib/store";
 
 const TripMap = dynamic(() => import("@/components/TripMap"), {
@@ -13,10 +14,38 @@ const TripMap = dynamic(() => import("@/components/TripMap"), {
 
 function TripView() {
   const { id } = useParams<{ id: string }>();
-  const { ready, trips, photos, rename } = useStore();
+  const { ready, trips, photos, rename, merge, split } = useStore();
+  const router = useRouter();
   const trip = trips.find((t) => t.id === decodeURIComponent(id));
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
+  const [exporting, setExporting] = useState(false);
+
+  async function exportPng(share: boolean) {
+    const node = document.getElementById("postcard");
+    if (!node || !trip) return;
+    setExporting(true);
+    try {
+      const blob = await toBlob(node, { pixelRatio: 2, cacheBust: true });
+      if (!blob) throw new Error("render failed");
+      const file = new File([blob], `${trip.name}-postcard.png`, { type: "image/png" });
+      if (share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `${trip.name} postcard` });
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = file.name;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+    } catch {
+      alert("Couldn't create the image. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  const others = trips.filter((t) => t.id !== trip?.id);
 
   if (!ready) return <p className="pt-10 text-foreground/60">Loading…</p>;
   if (!trip)
@@ -77,6 +106,64 @@ function TripView() {
           </button>
         )}
       </div>
+      <div className="mt-2 flex gap-2">
+        <button disabled={exporting} onClick={() => exportPng(false)} className="flex-1 rounded-full bg-foreground px-4 py-2 text-sm text-background disabled:opacity-60">
+          {exporting ? "Rendering…" : "Download image"}
+        </button>
+        <button disabled={exporting} onClick={() => exportPng(true)} className="flex-1 rounded-full border border-foreground/20 px-4 py-2 text-sm disabled:opacity-60">
+          Share
+        </button>
+      </div>
+
+      <details className="mt-6 rounded-xl bg-white p-3 text-sm shadow ring-1 ring-black/5">
+        <summary className="cursor-pointer font-medium">Fix this trip</summary>
+        <div className="mt-3 space-y-3">
+          {others.length > 0 && (
+            <label className="block">
+              <span className="text-foreground/70">Merge with another trip</span>
+              <select
+                className="mt-1 w-full rounded-lg border border-foreground/20 bg-white p-2"
+                defaultValue=""
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  merge(trip.id, e.target.value);
+                  router.push("/trips");
+                }}
+              >
+                <option value="">Choose…</option>
+                {others.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} · {dateRange(t)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {trip.photoIds.length > 1 ? (
+            <label className="block">
+              <span className="text-foreground/70">Split after photo…</span>
+              <select
+                className="mt-1 w-full rounded-lg border border-foreground/20 bg-white p-2"
+                defaultValue=""
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  split(trip.id, Number(e.target.value));
+                  router.push("/trips");
+                }}
+              >
+                <option value="">Choose…</option>
+                {trip.photoIds.slice(0, -1).map((pid, i) => (
+                  <option key={pid} value={i + 1}>
+                    #{i + 1} ({fmtDate(photos.get(pid)?.takenAt)})
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="text-foreground/60">Only one photo, so there&apos;s nothing to split.</p>
+          )}
+        </div>
+      </details>
     </div>
   );
 }

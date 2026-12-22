@@ -41,8 +41,39 @@ Each entry: decision, options considered, why.
   generated JPEGs with known GPS; fixed by parsing TIFF/EXIF/GPS blocks without `pick`.
 - Lesson for the PRD: the import step is the riskiest part of the funnel; test it with real files.
 
-## 8. Google Photos Picker GPS question (open, phase 3)
-- To verify: do Picker media items or their downloads keep GPS? Record result here.
+## 8. Google Photos Picker: photos arrive without GPS (phase 3 finding)
+- Question: do Picker media items or their downloads keep GPS?
+- Finding: no. Picker item metadata has no location, and Google's docs say the full download
+  (`baseUrl=d`) keeps EXIF *except location*
+  (https://developers.google.com/photos/picker/guides/media-items). Developers also report the
+  download parameter misbehaving. Picked photos do keep their capture time (`createTime`).
+- Options for location: (a) ask the user where the trip was, (b) Google Takeout JSON sidecars,
+  which hold Google's stored location, (c) both.
+- Chosen: both. After picking, the user types the city once per batch (search over the bundled
+  city list); dates still split the batch into trips. An optional Takeout step gives exact
+  locations by matching sidecar titles to picked file names. "Skip" adds photos without a place;
+  dated ones still join existing trips by date.
+- Why: asking once per trip is a few seconds of effort and works for everyone; Takeout is
+  accurate but slow and technical, so it's optional. Coaching users to "pick one trip at a time"
+  makes the single-city question accurate.
+- Still to verify with a real account: the `=d` download, in case location survives in practice.
+
+## 11. Server pass-through for Google images only
+- Problem: developers report Google's image URLs don't send CORS headers, so the browser may not
+  be able to download picked photos directly.
+- Chosen: try a direct browser download first; on failure, fall back to `/api/google-photo`, which
+  fetches the image with the user's token and streams it back. It stores and logs nothing, only
+  proxies `https://*.googleusercontent.com`, and requires a bearer token (no open proxy).
+- Privacy wording changes only for Google imports ("pass through our server, never stored");
+  device upload stays fully on-device.
+
+## 12. Takeout sidecars also work in device upload
+- Selecting Takeout photos together with their `.json` files fills in location/date that EXIF
+  lacks (Takeout's `0,0` means "no location"). No new screen needed.
+
+## 13. Google sign-in stays in "testing" mode for now
+- Google OAuth apps need verification before the public can sign in; in testing mode only listed
+  test users can. Reviewers still get the full experience via the demo and device upload.
 
 ## 9. New imports add to existing trips instead of regrouping everything
 - Options: regroup all photos on every import (simple) vs. merge new photos into existing trips.

@@ -29,10 +29,14 @@ screenshots and receipts. There's no single, delightful home for your travel his
 | **Automatic trips** | Photos are clustered into trips and named after the nearest city. |
 | **Trip postcards** | Cover photo, destination, dates, length, best shots, a map and an auto caption. Download as PNG or share. |
 | **Travel stats** | Trips, countries, cities, days away, km travelled, most-visited place, longest trip, busiest year, world map, trips per year. |
-| **Fix mistakes** | Rename, merge or split any trip. |
+| **Google Photos** | Pick a trip's photos with Google's Photos Picker. Google strips location from shared photos, so the app asks "Where was this trip?" once per batch. |
+| **Google Takeout** | Add Takeout's `.json` files alongside photos to recover exact locations. |
+| **Fix mistakes** | Rename, merge or split any trip. Adding more photos later keeps your edits. |
 
-**Privacy is a feature:** photos never leave your device. There's no server and no account; everything
-is stored in your browser (IndexedDB).
+**Privacy is a feature:** photos from your device never leave it. There's no account and no database;
+everything is stored in your browser (IndexedDB), and "Clear my data" deletes it. Google Photos imports
+pass through a small server route (Google's image links can't be downloaded by the browser directly)
+and are never stored.
 
 ## How trips are detected
 
@@ -57,6 +61,9 @@ Full log with options considered: [DECISIONS.md](DECISIONS.md).
   fastest path to the "aha" moment is a one-click demo. Reviewers see the product in seconds.
 - **No backend.** Client-only storage makes "your photos never leave your device" true by
   construction, not by policy. Trade-off: no sync across devices.
+- **Google Photos without GPS.** Testing showed Google strips location from picked photos. Instead of
+  dropping the feature, the app asks "Where was this trip?" once per batch (seconds of effort), with
+  Google Takeout files as an optional path to exact locations.
 - **Offline geocoding.** A bundled list of ~125 popular destinations: free, instant, no API keys.
   Trade-off: small towns snap to the nearest listed city (users can rename).
 - **Honest stats.** "Km travelled" is the straight-line distance between consecutive trips and is
@@ -79,9 +86,8 @@ These are proposed metrics; the app doesn't collect analytics yet (no tracking, 
 
 ## Roadmap
 
-- **Google Photos Picker import.** The user picks trip photos via Google's Picker API (OAuth). Open
-  question to verify first: whether picked photos keep GPS. If not, fall back to Google Takeout
-  location files or letting the user tag the place.
+- **Open Google sign-in to everyone.** It's in Google's "testing" mode (listed test users only) until
+  the app passes Google's verification.
 - Larger offline city list (GeoNames) for better naming of small towns.
 - Better "best shots" selection (e.g. spread across days, skip near-duplicates).
 - Out of scope for v1: video, social feed, friends, booking, paid AI captions, native app.
@@ -94,8 +100,16 @@ html-to-image (PNG export) · idb-keyval (IndexedDB) · Vitest · deployed on Ve
 ```bash
 npm install
 npm run dev      # http://localhost:3000
-npm test         # grouping unit tests
+npm test         # grouping and Takeout unit tests
 npm run build
+```
+
+Google Photos import needs an OAuth client ID (Google Cloud → APIs & Services → Credentials,
+"Web application", with the Photos Picker API enabled). Put it in `.env.local`, and in Vercel's
+environment variables for the live site:
+
+```bash
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
 ```
 
 Key code: trip grouping in [`src/lib/grouping.ts`](src/lib/grouping.ts), EXIF import in

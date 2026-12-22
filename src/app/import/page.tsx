@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { importFiles, type ImportResult } from "@/lib/import";
+import GooglePhotosImport from "@/components/GooglePhotosImport";
+import { importFiles, isSidecarFile, type ImportResult } from "@/lib/import";
 import { useStore } from "@/lib/store";
 
 export default function ImportPage() {
@@ -11,11 +12,14 @@ export default function ImportPage() {
   const [result, setResult] = useState<ImportResult | null>(null);
 
   async function onFiles(list: FileList | null) {
-    const files = [...(list ?? [])].filter((f) => f.type.startsWith("image/") || /\.(jpe?g|heic|png)$/i.test(f.name));
-    if (!files.length) return;
+    const files = [...(list ?? [])].filter(
+      (f) => f.type.startsWith("image/") || /\.(jpe?g|heic|png)$/i.test(f.name) || isSidecarFile(f),
+    );
+    const total = files.filter((f) => !isSidecarFile(f)).length;
+    if (!total) return;
     setResult(null);
-    setBusy({ done: 0, total: files.length });
-    const r = await importFiles(files, (done) => setBusy({ done, total: files.length }));
+    setBusy({ done: 0, total });
+    const r = await importFiles(files, (done) => setBusy({ done, total }));
     if (r.photos.length) addPhotos(r.photos);
     setResult(r);
     setBusy(null);
@@ -27,7 +31,14 @@ export default function ImportPage() {
       <p className="mt-2 text-sm text-foreground/70">
         We read the date and GPS location stored in each photo, right here in your browser. Nothing is uploaded.
       </p>
-      <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => onFiles(e.target.files)} />
+      <input
+        ref={input}
+        type="file"
+        accept="image/*,.json,application/json"
+        multiple
+        hidden
+        onChange={(e) => onFiles(e.target.files)}
+      />
       <button
         onClick={() => input.current?.click()}
         disabled={!!busy}
@@ -36,7 +47,8 @@ export default function ImportPage() {
         {busy ? `Reading ${busy.done} / ${busy.total}…` : "Choose photos from your device"}
       </button>
       <p className="mt-2 text-xs text-foreground/60">
-        Tip: photos shared via some apps strip location. Originals from your camera roll work best.
+        Tip: photos shared via some apps strip location. Originals from your camera roll work best. From a Google
+        Takeout export? Select the photos together with their .json files to recover locations.
       </p>
 
       {result && (
@@ -44,6 +56,9 @@ export default function ImportPage() {
           <p className="font-medium">Imported {result.photos.length} photos</p>
           {result.noGps > 0 && <p className="mt-1 text-foreground/70">{result.noGps} had no location, so they may land in “Unplaced photos”.</p>}
           {result.noDate > 0 && <p className="mt-1 text-foreground/70">{result.noDate} had no date.</p>}
+          {result.fromTakeout > 0 && (
+            <p className="mt-1 text-foreground/70">{result.fromTakeout} got their location or date from Takeout files.</p>
+          )}
           {result.failed.length > 0 && <p className="mt-1 text-red-700">Couldn&apos;t read: {result.failed.join(", ")}</p>}
           {result.photos.length > 0 && (
             <Link href="/trips" className="mt-3 inline-block rounded-full bg-accent px-5 py-2 text-white">
@@ -52,6 +67,13 @@ export default function ImportPage() {
           )}
         </div>
       )}
+
+      <div className="my-8 flex items-center gap-3 text-xs uppercase tracking-wide text-foreground/40">
+        <span className="h-px flex-1 bg-foreground/15" />
+        or
+        <span className="h-px flex-1 bg-foreground/15" />
+      </div>
+      <GooglePhotosImport />
     </div>
   );
 }

@@ -104,6 +104,49 @@ export function groupPhotos(photos: Photo[]): Trip[] {
   return sortTrips(trips);
 }
 
+function withinDates(t: Trip, start: number, end: number): boolean {
+  return t.start != null && start <= t.end! + MAX_GAP_DAYS * DAY && end >= t.start - MAX_GAP_DAYS * DAY;
+}
+
+/** Would trip `g` (built from new photos) belong in existing trip `t`? Same place and overlapping dates. */
+function belongsTo(g: Trip, t: Trip): boolean {
+  if (g.unplaced || t.unplaced) return !!(g.unplaced && t.unplaced);
+  if (g.lat == null || t.lat == null || haversineKm(g.lat, g.lon!, t.lat, t.lon!) > MAX_RADIUS_KM) return false;
+  if (g.start == null || t.start == null) return g.start == null && t.start == null;
+  return withinDates(t, g.start, g.end!);
+}
+
+/**
+ * Add new photos without regrouping existing trips, so the user's renames, merges and splits survive.
+ * New photos that fit an existing trip join it (keeping its id and name); the rest form new trips.
+ */
+export function addToTrips(trips: Trip[], newPhotos: Photo[], photos: Map<string, Photo>): Trip[] {
+  const known = new Set(trips.flatMap((t) => t.photoIds));
+  const fresh = newPhotos.filter((p) => !known.has(p.id));
+  const result = new Map(trips.map((t) => [t.id, t]));
+
+  const extend = (host: Trip, ids: string[]) => {
+    const ps = [...host.photoIds, ...ids].map((id) => photos.get(id)).filter((p): p is Photo => !!p);
+    const t = buildTrip(ps, { unplaced: host.unplaced });
+    result.set(host.id, { ...t, id: host.id, name: host.name, country: host.unplaced ? t.country : host.country });
+  };
+
+  // Dated photos without GPS can still join an existing trip by date alone.
+  const rest: Photo[] = [];
+  for (const p of fresh) {
+    const host = !hasGps(p) && p.takenAt != null ? [...result.values()].find((t) => !t.unplaced && withinDates(t, p.takenAt!, p.takenAt!)) : undefined;
+    if (host) extend(host, [p.id]);
+    else rest.push(p);
+  }
+
+  for (const g of groupPhotos(rest)) {
+    const host = [...result.values()].find((t) => belongsTo(g, t));
+    if (host) extend(host, g.photoIds);
+    else result.set(g.id, g);
+  }
+  return sortTrips([...result.values()]);
+}
+
 /** Newest first; undated trips last. */
 export function sortTrips(trips: Trip[]): Trip[] {
   return [...trips].sort((a, b) => (b.start ?? -Infinity) - (a.start ?? -Infinity));
@@ -124,9 +167,10 @@ export function mergeTrips(a: Trip, b: Trip, photos: Map<string, Photo>): Trip {
 export function splitTrip(trip: Trip, at: number, photos: Map<string, Photo>): [Trip, Trip] | null {
   if (at <= 0 || at >= trip.photoIds.length) return null;
   const get = (ids: string[]) => ids.map((id) => photos.get(id)!).filter(Boolean);
+  // Both halves keep the user's name; they can rename either afterwards.
   return [
-    buildTrip(get(trip.photoIds.slice(0, at)), { unplaced: trip.unplaced }),
-    buildTrip(get(trip.photoIds.slice(at)), { unplaced: trip.unplaced }),
+    buildTrip(get(trip.photoIds.slice(0, at)), { unplaced: trip.unplaced, name: trip.name }),
+    buildTrip(get(trip.photoIds.slice(at)), { unplaced: trip.unplaced, name: trip.name }),
   ];
 }
 

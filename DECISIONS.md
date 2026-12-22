@@ -43,3 +43,15 @@ Each entry: decision, options considered, why.
 
 ## 8. Google Photos Picker GPS question (open, phase 3)
 - To verify: do Picker media items or their downloads keep GPS? Record result here.
+
+## 9. New imports add to existing trips instead of regrouping everything
+- Options: regroup all photos on every import (simple) vs. merge new photos into existing trips.
+- Chosen: merge. New photos join an existing trip when within 50 km and 3 days of it (keeping its
+  id, name and link); otherwise they form new trips. Splits also keep the user's trip name.
+- Why: regrouping silently undid users' renames, merges and splits. Edits are effort; losing them
+  breaks trust. Trade-off: if grouping rules change later, old trips aren't re-evaluated.
+
+## 10. "Clear my data" in the footer
+- Deletes all photos and trips from this browser after a confirmation.
+- Why: "photos never leave your device" is only half a privacy promise; users also need to be able
+  to remove them. Shown only when there's data, so the empty state stays clean.

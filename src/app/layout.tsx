@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
+import ClearDataButton from "@/components/ClearDataButton";
 import { StoreProvider } from "@/lib/store";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -26,8 +27,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </nav>
           </header>
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16">{children}</main>
-          <footer className="mx-auto w-full max-w-5xl px-4 py-6 text-xs text-foreground/60">
-            🔒 Your photos stay in this browser. Nothing is uploaded.
+          <footer className="mx-auto flex w-full max-w-5xl flex-wrap justify-between gap-2 px-4 py-6 text-xs text-foreground/60">
+            <span>🔒 Your photos stay in this browser. Nothing is uploaded.</span>
+            <ClearDataButton />
           </footer>
         </StoreProvider>
       </body>

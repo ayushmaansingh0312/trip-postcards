@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { del, get, set } from "idb-keyval";
 import { demoPhotos } from "./demo";
-import { groupPhotos, mergeTrips, renameTrip, sortTrips, splitTrip } from "./grouping";
+import { addToTrips, groupPhotos, mergeTrips, renameTrip, sortTrips, splitTrip } from "./grouping";
 import type { Photo, Trip } from "./types";
 
 interface Saved {
@@ -62,10 +62,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       commit({ photos: p, trips: groupPhotos(p), mode: "demo" });
     },
     addPhotos: (np) => {
-      // Uploading replaces demo data; otherwise append and regroup (dedupe by id).
-      const base = state.mode === "demo" ? [] : state.photos;
-      const all = [...new Map([...base, ...np].map((p) => [p.id, p])).values()];
-      commit({ photos: all, trips: groupPhotos(all), mode: "upload" });
+      // Uploading replaces demo data. Otherwise add to existing trips so the user's edits survive.
+      if (state.mode === "demo" || !state.photos.length) {
+        commit({ photos: np, trips: groupPhotos(np), mode: "upload" });
+        return;
+      }
+      const all = [...new Map([...state.photos, ...np].map((p) => [p.id, p])).values()];
+      const byId = new Map(all.map((p) => [p.id, p]));
+      commit({ photos: all, trips: addToTrips(state.trips, np, byId), mode: "upload" });
     },
     rename: (id, name) =>
       commit({ ...state, trips: state.trips.map((t) => (t.id === id ? renameTrip(t, name) : t)) }),

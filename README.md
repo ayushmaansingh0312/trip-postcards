@@ -25,7 +25,7 @@ screenshots and receipts. There's no single, delightful home for your travel his
 | | |
 |---|---|
 | **Try instantly** | "Try with demo trips" loads 10 trips across 9 countries. No sign-up, no upload. |
-| **Use your own photos** | Pick photos from your device. Date and GPS are read from each photo's EXIF data **in the browser**. |
+| **Use your own photos** | Pick photos from your device. Date and GPS are read from each photo's EXIF data **in the browser**. No photos handy? The import page has a [sample photo pack](public/samples/trip-postcards-sample-photos.zip) (3 trips plus edge cases). |
 | **Automatic trips** | Photos are clustered into trips and named after the nearest city. |
 | **Trip postcards** | Cover photo, destination, dates, length, best shots, a map and an auto caption. Download as PNG or share. |
 | **Travel stats** | Trips, countries, cities, days away, km travelled, most-visited place, longest trip, busiest year, world map, trips per year. |

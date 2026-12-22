@@ -29,7 +29,7 @@ export function PostcardCard({ trip, photos }: { trip: Trip; photos: Map<string,
           {trip.country} · {dateRange(trip)}
         </div>
         <div className="mt-1 text-xs text-foreground/60">
-          {trip.days} {trip.days === 1 ? "day" : "days"} · {trip.photoIds.length} photos
+          {trip.days} {trip.days === 1 ? "day" : "days"} · {trip.photoIds.length} {trip.photoIds.length === 1 ? "photo" : "photos"}
         </div>
       </div>
     </Link>

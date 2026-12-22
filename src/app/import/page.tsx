@@ -50,10 +50,19 @@ export default function ImportPage() {
         Tip: photos shared via some apps strip location. Originals from your camera roll work best. From a Google
         Takeout export? Select the photos together with their .json files to recover locations.
       </p>
+      <p className="mt-3 rounded-xl bg-foreground/5 p-3 text-xs text-foreground/70">
+        No photos handy?{" "}
+        <a href="/samples/trip-postcards-sample-photos.zip" download className="font-medium text-accent underline">
+          Download sample photos
+        </a>{" "}
+        (0.3 MB): 3 trips with real GPS and dates, plus tricky cases. Unzip, then choose them above.
+      </p>
 
       {result && (
         <div className="mt-5 rounded-xl bg-white p-4 text-sm shadow ring-1 ring-black/5">
-          <p className="font-medium">Imported {result.photos.length} photos</p>
+          <p className="font-medium">
+            Imported {result.photos.length} {result.photos.length === 1 ? "photo" : "photos"}
+          </p>
           {result.noGps > 0 && <p className="mt-1 text-foreground/70">{result.noGps} had no location, so they may land in “Unplaced photos”.</p>}
           {result.noDate > 0 && <p className="mt-1 text-foreground/70">{result.noDate} had no date.</p>}
           {result.fromTakeout > 0 && (
